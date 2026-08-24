@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorveteria - PDV, Gestão & Pedidos das Mesas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #ff477e;
+            --primary-hover: #ff2a6d;
+            --secondary: #ff85a1;
+            --accent: #7000ff;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        header { 
+            background: linear-gradient(135deg, #1e293b, #0f172a); 
+            padding: 0.8rem 2rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            color: white;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .logo { font-weight: 800; font-size: 1.4rem; display: flex; align-items: center; gap: 0.6rem; background: linear-gradient(to right, #ff477e, #ff85a1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .nav-tabs { display: flex; gap: 0.6rem; background: rgba(255,255,255,0.08); padding: 0.3rem; border-radius: 12px; }
+        .tab-btn { background: transparent; border: none; color: #94a3b8; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.5rem; position: relative; }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(255, 71, 126, 0.3); }
+        .badge-count { background: var(--danger); color: white; border-radius: 50%; padding: 0.1rem 0.5rem; font-size: 0.75rem; font-weight: 800; }
+
+        .main-content { flex: 1; padding: 1.2rem 2rem; overflow-y: auto; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .pdv-grid { display: grid; grid-template-columns: 1fr 420px; gap: 1.5rem; height: calc(100vh - 100px); }
+        @media (max-width: 960px) { .pdv-grid { grid-template-columns: 1fr; height: auto; } }
+
+        .card-box { background: var(--card-bg); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        
+        .categorias-bar { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.8rem; margin-bottom: 1rem; }
+        .cat-btn { background: #f1f5f9; border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: 20px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; color: var(--text-muted); transition: 0.2s; }
+        .cat-btn.active, .cat-btn:hover { background: var(--text-main); color: white; border-color: var(--text-main); }
+
+        .catalogo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.9rem; max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 0.3rem; }
+        .item-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1rem; text-align: center; cursor: pointer; transition: all 0.2s ease; position: relative; }
+        .item-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255, 71, 126, 0.12); }
+        .item-card h4 { font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.4rem; }
+        .item-card p { color: var(--primary); font-weight: 800; font-size: 0.95rem; }
+
+        .carrinho-wrapper { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+        .carrinho-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .carrinho-list { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0.8rem 0; flex: 1; overflow-y: auto; margin: 0.8rem 0; min-height: 180px; }
+        .carrinho-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; font-size: 0.9rem; background: #f8fafc; padding: 0.6rem 0.8rem; border-radius: 8px; }
+
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; margin-bottom: 1.5rem; }
+        .metric-card { background: var(--card-bg); padding: 1.4rem; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.02); position: relative; overflow: hidden; }
+        .metric-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--primary); }
+        .metric-card h3 { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-card p { font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-top: 0.4rem; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: #fff; width: 90%; max-width: 480px; border-radius: 20px; padding: 1.8rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        
+        .pagamento-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 1.2rem 0; }
+        .btn-pagamento { padding: 1rem 0.5rem; border: 1.5px solid var(--border); background: #fff; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--text-main); transition: 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+        .btn-pagamento.selected { border-color: var(--primary); background: #fff0f5; color: var(--primary); }
+
+        .caixa-dinheiro { background: #f8fafc; padding: 1rem; border-radius: 12px; border: 1px solid var(--border); margin-top: 1rem; }
+        .input-pago { width: 100%; padding: 0.8rem; font-size: 1.2rem; font-weight: 800; border: 1.5px solid var(--border); border-radius: 10px; outline: none; margin-top: 0.3rem; }
+
+        .notinhas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+        .notinha-card { background: #fffbe6; padding: 1.2rem; border: 1px dashed #d4b106; border-radius: 12px; font-family: 'Courier New', Courier, monospace; font-size: 0.85rem; position: relative; }
+        
+        .badge-status { padding: 0.2rem 0.6rem; border-radius: 20px; font-weight: 800; font-size: 0.75rem; text-transform: uppercase; display: inline-block; }
+        .status-pago { background: #d1fae5; color: #065f46; }
+
+        .btn-primary { background: var(--primary); color: #fff; border: none; padding: 0.9rem 1.2rem; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; transition: 0.2s; font-size: 0.95rem; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: #fff; border: none; padding: 0.9rem 1.2rem; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; transition: 0.2s; }
+        
+        .tabela-resumo { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+        .tabela-resumo th, .tabela-resumo td { padding: 0.7rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+        .tabela-resumo th { font-weight: 800; color: var(--text-muted); background: #f8fafc; }
+
+        .insumos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
+
+        /* ESTILO DOS CARDS DE PEDIDO MESA POR ORDEM DE CHEGADA */
+        .pedidos-mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.2rem; }
+        .card-mesa { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 1.2rem; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+        .card-mesa.destaque { border-color: var(--accent); }
+        .card-mesa-header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; margin-bottom: 0.8rem; }
+        .card-mesa-header h4 { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+        .card-mesa-header span { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; }
+        .card-mesa-itens { margin-bottom: 1rem; font-size: 0.9rem; max-height: 150px; overflow-y: auto; }
+        .card-mesa-itens li { list-style: none; padding: 0.3rem 0; border-bottom: 1px dashed var(--border); display: flex; justify-content: space-between; }
+
+        @media print {
+            body * { visibility: hidden; }
+            .printable-area, .printable-area * { visibility: visible; }
+            .printable-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .notinha-card { page-break-inside: avoid; margin-bottom: 20px; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><i class="fas fa-ice-cream"></i> Delícia Express</div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="trocarAba('pdv')"><i class="fas fa-cash-register"></i> Caixa PDV</button>
+            <button class="tab-btn" onclick="trocarAba('mesas')"><i class="fas fa-utensils"></i> Pedidos das Mesas <span class="badge-count" id="count-mesas">0</span></button>
+            <button class="tab-btn" onclick="trocarAba('relatorio')"><i class="fas fa-chart-pie"></i> Fechamento do Dia</button>
+            <button class="tab-btn" onclick="trocarAba('insumos')"><i class="fas fa-boxes-stacked"></i> Relatório de Insumos</button>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <!-- ABA 1: PDV -->
+        <div id="tab-pdv" class="tab-content active">
+            <div class="pdv-grid">
+                <div class="card-box" style="display: flex; flex-direction: column;">
+                    <div class="categorias-bar">
+                        <button class="cat-btn active" onclick="filtrarCategoria('todas', this)">Todas</button>
+                        <button class="cat-btn" onclick="filtrarCategoria('casquinhas', this)">🍦 Casquinhas & Cascões</button>
+                        <button class="cat-btn" onclick="filtrarCategoria('sundaes', this)">🍒 Sundaes & Cestinhas</button>
+                        <button class="cat-btn" onclick="filtrarCategoria('milkshakes', this)">🥤 Milk-shakes</button>
+                        <button class="cat-btn" onclick="filtrarCategoria('churros', this)">🥖 Churros</button>
+                    </div>
+
+                    <div class="catalogo-grid" id="catalogo"></div>
+                </div>
+
+                <div class="card-box">
+                    <div class="carrinho-wrapper">
+                        <div>
+                            <div class="carrinho-header">
+                                <h3 style="font-size: 1.1rem; font-weight:800;"><i class="fas fa-receipt" style="color:var(--primary);"></i> Pedido <span id="num-pedido-atual" style="color:var(--accent);">#1</span></h3>
+                            </div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.5rem;">
+                                <div>
+                                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">ATENDENTE:</label>
+                                    <input type="text" id="vendedor-nome" placeholder="Ex: Maria" value="Atendente 01" style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border); margin-top:0.2rem; outline:none; font-weight:600; font-size:0.85rem;">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">CLIENTE / MESA:</label>
+                                    <input type="text" id="cliente-nome" placeholder="Ex: Lucas" style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border); margin-top:0.2rem; outline:none; font-weight:600; font-size:0.85rem;">
+                                </div>
+                            </div>
+
+                            <div class="carrinho-list" id="carrinho-itens">
+                                <p style="text-align:center; color:var(--text-muted); font-size:0.85rem; margin-top:2rem;">Nenhum produto selecionado.</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                                <span style="font-size: 0.9rem; font-weight: 700; color: var(--text-muted);">TOTAL:</span>
+                                <span style="color:var(--primary); font-size: 1.5rem; font-weight:800;" id="total-carrinho">R$ 0,00</span>
+                            </div>
+                            <button class="btn-primary" onclick="abrirModalPagamento()"><i class="fas fa-credit-card"></i> Concluir Venda</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 2: PEDIDOS DAS MESAS (FILA POR ORDEM DE CHEGADA) -->
+        <div id="tab-mesas" class="tab-content">
+            <div class="card-box" style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h3 style="font-size: 1.2rem; font-weight:800; color:var(--text-main);"><i class="fas fa-concierge-bell" style="color:var(--accent);"></i> Fila de Pedidos Chegando das Mesas</h3>
+                    <p style="color:var(--text-muted); font-size:0.88rem;">Ordem de envio (o mais antigo fica primeiro).</p>
+                </div>
+                <button onclick="carregarPedidosMesas()" style="background:var(--accent); color:white; border:none; padding:0.6rem 1rem; border-radius:8px; font-weight:700; cursor:pointer;"><i class="fas fa-sync"></i> Atualizar Fila</button>
+            </div>
+
+            <div class="pedidos-mesas-grid" id="container-pedidos-mesas">
+                <p style="color:var(--text-muted);">Nenhum pedido pendente nas mesas no momento.</p>
+            </div>
+        </div>
+
+        <!-- ABA 3: FECHAMENTO DO DIA -->
+        <div id="tab-relatorio" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3>FATURAMENTO TOTAL</h3>
+                    <p id="rel-faturamento">R$ 0,00</p>
+                </div>
+                <div class="metric-card" style="border-left-color: #3b82f6;">
+                    <h3>PEDIDOS HOJE</h3>
+                    <p id="rel-pedidos">0</p>
+                </div>
+                <div class="metric-card" style="border-left-color: var(--success);">
+                    <h3>TOTAL ITENS VENDIDOS</h3>
+                    <p id="rel-itens-total">0</p>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div class="card-box">
+                    <h3 style="font-size: 1.05rem; font-weight:800; margin-bottom: 0.8rem;"><i class="fas fa-chart-bar" style="color:var(--primary);"></i> Quantidade Vendida por Produto</h3>
+                    <div style="max-height: 250px; overflow-y: auto;">
+                        <table class="tabela-resumo">
+                            <thead>
+                                <tr>
+                                    <th>PRODUTO</th>
+                                    <th>QTD VENDIDA</th>
+                                    <th>TOTAL (R$)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rel-produtos-corpo"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-box">
+                    <h3 style="font-size: 1.05rem; font-weight:800; margin-bottom: 0.8rem;"><i class="fas fa-wallet" style="color:var(--accent);"></i> Formas de Pagamento</h3>
+                    <div id="rel-metodos"></div>
+                </div>
+            </div>
+
+            <div class="card-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
+                    <h3 style="font-size: 1.05rem; font-weight:800;"><i class="fas fa-history" style="color:var(--primary);"></i> Notinhas / Pedidos do Dia</h3>
+                    <div>
+                        <button onclick="zerarDia()" style="background: var(--danger); color: white; border: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; margin-right: 0.5rem;"><i class="fas fa-trash"></i> Zerar Caixa do Dia</button>
+                        <button onclick="window.print()" style="background: var(--text-main); color: white; border: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"><i class="fas fa-print"></i> Imprimir Tela</button>
+                    </div>
+                </div>
+                
+                <div class="notinhas-grid printable-area" id="rel-historico" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+        </div>
+
+        <!-- ABA 4: RELATÓRIO DE INSUMOS SEPARADO -->
+        <div id="tab-insumos" class="tab-content">
+            <div class="card-box" style="margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.2rem; font-weight:800; color:var(--text-main); margin-bottom: 0.4rem;"><i class="fas fa-boxes-stacked" style="color:var(--accent);"></i> Consumo de Insumos por Categoria</h3>
+                <p style="color:var(--text-muted); font-size:0.88rem;">Quantidade total de matérias-primas e embalagens gastas, agrupadas por tipo de produto.</p>
+            </div>
+
+            <div class="insumos-grid" id="insumos-categorias-container"></div>
+        </div>
+    </div>
+
+    <!-- MODAL PAGAMENTO -->
+    <div class="modal" id="modal-pagamento">
+        <div class="modal-content">
+            <h2 style="font-size: 1.3rem; font-weight:800;">Finalizar Pedido</h2>
+            <p style="color:var(--text-muted); font-size: 0.85rem; margin-top:0.2rem;">Selecione o meio de pagamento:</p>
+
+            <div class="pagamento-opcoes">
+                <button class="btn-pagamento" id="btn-pix" onclick="selecionarMetodo('PIX')">
+                    <i class="fas fa-qrcode" style="font-size: 1.4rem;"></i> PIX
+                </button>
+                <button class="btn-pagamento" id="btn-dinheiro" onclick="selecionarMetodo('Dinheiro')">
+                    <i class="fas fa-money-bill-wave" style="font-size: 1.4rem;"></i> Dinheiro
+                </button>
+                <button class="btn-pagamento" id="btn-cartao" onclick="selecionarMetodo('Cartão')">
+                    <i class="fas fa-credit-card" style="font-size: 1.4rem;"></i> Cartão
+                </button>
+            </div>
+
+            <div id="painel-dinheiro" class="caixa-dinheiro" style="display:none;">
+                <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">VALOR RECEBIDO (R$):</label>
+                <input type="number" step="0.01" class="input-pago" id="valor-recebido" oninput="calcularTrocoDynamic()" placeholder="0,00">
+                <div style="margin-top: 0.8rem; font-size:1.05rem; font-weight:800; color:#dc2626; display: flex; justify-content: space-between;">
+                    <span>Troco:</span>
+                    <span id="valor-troco">R$ 0,00</span>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.8rem; margin-top: 1.5rem;">
+                <button style="background:#e2e8f0; color:var(--text-main); border:none; padding:0.9rem; border-radius:12px; font-weight:700; width:40%; cursor:pointer;" onclick="fecharModal()">Cancelar</button>
+                <button class="btn-success" style="width:60%;" onclick="confirmarVenda()"><i class="fas fa-check-circle"></i> Concluir & Gerar Nota</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CARDÁPIO COMPLETO DE PRODUTOS
+        const produtosDB = [
+            // CASQUINHAS E CASCÕES
+            { id: 1, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Casquinha Tradicional Baunilha", preco: 5.00, insumos: [ { nome: "Casquinha Tradicional", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 100, un: "g" } ] },
+            { id: 2, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Casquinha Tradicional Chocolate", preco: 5.00, insumos: [ { nome: "Casquinha Tradicional", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 100, un: "g" } ] },
+            { id: 3, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Casquinha Tradicional Mista", preco: 5.00, insumos: [ { nome: "Casquinha Tradicional", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 100, un: "g" } ] },
+            { id: 5, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão de chocolate", preco: 7.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 150, un: "g" } ] },
+            { id: 6, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão de baunilha", preco: 7.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 150, un: "g" } ] },
+            { id: 7, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão misto", preco: 7.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 150, un: "g" } ] },
+            { id: 8, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão Premium chocolate", preco: 10.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 170, un: "g" }, { nome: "Cobertura de Chocolate", qtd: 30, un: "g" }, { nome: "Biscoito Wafer Roll", qtd: 1, un: "un" } ] },
+            { id: 9, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão Premium baunilha", preco: 10.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 170, un: "g" }, { nome: "Cobertura de Chocolate", qtd: 30, un: "g" }, { nome: "Biscoito Wafer Roll", qtd: 1, un: "un" } ] },
+            { id: 10, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão Premium misto", preco: 10.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 170, un: "g" }, { nome: "Cobertura de Chocolate", qtd: 30, un: "g" }, { nome: "Biscoito Wafer Roll", qtd: 1, un: "un" } ] },
+
+            // SUNDAES E CESTINHAS
+            { id: 11, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 180ml Baunilha", preco: 10.00, insumos: [ { nome: "Copo Sundae 180ml", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 130, un: "g" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" }, { nome: "Granulado", qtd: 10, un: "g" } ] },
+            { id: 12, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 180ml Chocolate", preco: 10.00, insumos: [ { nome: "Copo Sundae 180ml", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 130, un: "g" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" }, { nome: "Granulado", qtd: 10, un: "g" } ] },
+            { id: 13, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 180ml Misto", preco: 10.00, insumos: [ { nome: "Copo Sundae 180ml", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 130, un: "g" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" }, { nome: "Granulado", qtd: 10, un: "g" } ] },
+            { id: 14, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 300ml Baunilha", preco: 15.00, insumos: [ { nome: "Copo Sundae 300ml", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 220, un: "g" }, { nome: "Cobertura Tradicional", qtd: 40, un: "g" }, { nome: "Granulado", qtd: 15, un: "g" } ] },
+            { id: 15, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 300ml Chocolate", preco: 15.00, insumos: [ { nome: "Copo Sundae 300ml", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 220, un: "g" }, { nome: "Cobertura Tradicional", qtd: 40, un: "g" }, { nome: "Granulado", qtd: 15, un: "g" } ] },
+            { id: 16, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 300ml Misto", preco: 15.00, insumos: [ { nome: "Copo Sundae 300ml", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 220, un: "g" }, { nome: "Cobertura Tradicional", qtd: 40, un: "g" }, { nome: "Granulado", qtd: 15, un: "g" } ] },
+            { id: 17, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Cestinha Gourmet Baunilha", preco: 12.00, insumos: [ { nome: "Cestinha Comestível", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 160, un: "g" }, { nome: "Cobertura Gourmet", qtd: 30, un: "g" }, { nome: "Castanha/Granulado", qtd: 15, un: "g" } ] },
+            { id: 18, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Cestinha Gourmet Chocolate", preco: 12.00, insumos: [ { nome: "Cestinha Comestível", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 160, un: "g" }, { nome: "Cobertura Gourmet", qtd: 30, un: "g" }, { nome: "Castanha/Granulado", qtd: 15, un: "g" } ] },
+            { id: 19, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Cestinha Gourmet Mista", preco: 12.00, insumos: [ { nome: "Cestinha Comestível", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 160, un: "g" }, { nome: "Cobertura Gourmet", qtd: 30, un: "g" }, { nome: "Castanha/Granulado", qtd: 15, un: "g" } ] },
+
+            // MILK-SHAKES
+            { id: 20, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake chocolate 300ml", preco: 15.00, insumos: [ { nome: "Copo Plástico 300ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 180, un: "g" }, { nome: "Leite Integral", qtd: 80, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" } ] },
+            { id: 21, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake ovo-maltine 300ml", preco: 15.00, insumos: [ { nome: "Copo Plástico 300ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 180, un: "g" }, { nome: "Leite Integral", qtd: 80, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" } ] },
+            { id: 22, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake ovo-maltine 500ml", preco: 20.00, insumos: [ { nome: "Copo Plástico 500ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 280, un: "g" }, { nome: "Leite Integral", qtd: 120, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 35, un: "g" } ] },
+            { id: 23, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake chocolate 500ml", preco: 20.00, insumos: [ { nome: "Copo Plástico 500ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 280, un: "g" }, { nome: "Leite Integral", qtd: 120, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 35, un: "g" } ] },
+
+            // CHURROS
+            { id: 24, categoria: 'churros', categoriaNome: "Churros", nome: "Churros Tradicional", preco: 8.00, insumos: [ { nome: "Massa de Churros", qtd: 1, un: "un" }, { nome: "Recheio Doce de Leite", qtd: 40, un: "g" }, { nome: "Açúcar e Canela", qtd: 10, un: "g" } ] },
+            { id: 25, categoria: 'churros', categoriaNome: "Churros", nome: "Churros com Cobertura", preco: 12.00, insumos: [ { nome: "Massa de Churros", qtd: 1, un: "un" }, { nome: "Recheio Doce de Leite", qtd: 40, un: "g" }, { nome: "Cobertura Extra", qtd: 25, un: "g" }, { nome: "Açúcar e Canela", qtd: 10, un: "g" } ] },
+            { id: 26, categoria: 'churros', categoriaNome: "Churros", nome: "Churros Gourmet", preco: 15.00, insumos: [ { nome: "Massa de Churros", qtd: 1, un: "un" }, { nome: "Recheio Doce de Leite", qtd: 50, un: "g" }, { nome: "Cobertura Extra", qtd: 30, un: "g" }, { nome: "Toppings / Granulados Especial", qtd: 20, un: "g" } ] }
+        ];
+
+        let carrinho = [];
+        let metodoSelecionado = 'PIX';
+        let vendas = JSON.parse(localStorage.getItem('vendas_pdv_db')) || [];
+        let proximoNumeroPedido = parseInt(localStorage.getItem('num_pedido_db')) || 1;
+
+        document.getElementById('num-pedido-atual').innerText = `#${proximoNumeroPedido}`;
+
+        function carregarCatalogo(categoria = 'todas') {
+            const catalogo = document.getElementById('catalogo');
+            catalogo.innerHTML = '';
+            const filtrados = categoria === 'todas' ? produtosDB : produtosDB.filter(p => p.categoria === categoria);
+
+            filtrados.forEach(p => {
+                catalogo.innerHTML += `
+                    <div class="item-card" onclick="adicionarAoCarrinho(${p.id})">
+                        <h4>${p.nome}</h4>
+                        <p>R$ ${p.preco.toFixed(2)}</p>
+                    </div>
+                `;
+            });
+        }
+
+        function filtrarCategoria(cat, btn) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            carregarCatalogo(cat);
+        }
+
+        function adicionarAoCarrinho(id) {
+            const prod = produtosDB.find(p => p.id === id);
+            carrinho.push(prod);
+            renderizarCarrinho();
+        }
+
+        function renderizarCarrinho() {
+            const container = document.getElementById('carrinho-itens');
+            if (carrinho.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:0.85rem; margin-top:2rem;">Nenhum produto selecionado.</p>`;
+                document.getElementById('total-carrinho').innerText = 'R$ 0,00';
+                return;
+            }
+
+            container.innerHTML = '';
+            let total = 0;
+            carrinho.forEach((item, index) => {
+                total += item.preco;
+                container.innerHTML += `
+                    <div class="carrinho-item">
+                        <span><strong>${item.nome}</strong></span>
+                        <span>R$ ${item.preco.toFixed(2)} <i class="fas fa-trash" style="color:#ef4444; cursor:pointer; margin-left:0.5rem;" onclick="removerDoCarrinho(${index})"></i></span>
+                    </div>
+                `;
+            });
+            document.getElementById('total-carrinho').innerText = `R$ ${total.toFixed(2)}`;
+        }
+
+        function removerDoCarrinho(index) {
+            carrinho.splice(index, 1);
+            renderizarCarrinho();
+        }
+
+        function abrirModalPagamento() {
+            if (carrinho.length === 0) return alert("Selecione produtos para continuar!");
+            document.getElementById('modal-pagamento').style.display = 'flex';
+            selecionarMetodo('PIX');
+        }
+
+        function fecharModal() {
+            document.getElementById('modal-pagamento').style.display = 'none';
+        }
+
+        function selecionarMetodo(metodo) {
+            metodoSelecionado = metodo;
+            document.querySelectorAll('.btn-pagamento').forEach(b => b.classList.remove('selected'));
+            document.getElementById('painel-dinheiro').style.display = 'none';
+
+            if (metodo === 'Dinheiro') {
+                document.getElementById('btn-dinheiro').classList.add('selected');
+                document.getElementById('painel-dinheiro').style.display = 'block';
+            } else {
+                document.getElementById(metodo === 'PIX' ? 'btn-pix' : 'btn-cartao').classList.add('selected');
+            }
+        }
+
+        function calcularTrocoDynamic() {
+            const total = carrinho.reduce((a, b) => a + b.preco, 0);
+            const pago = parseFloat(document.getElementById('valor-recebido').value) || 0;
+            const troco = pago - total;
+            document.getElementById('valor-troco').innerText = troco > 0 ? `R$ ${troco.toFixed(2)}` : 'R$ 0,00';
+        }
+
+        function confirmarVenda() {
+            const total = carrinho.reduce((a, b) => a + b.preco, 0);
+            const agora = new Date();
+
+            const venda = {
+                numeroPedido: proximoNumeroPedido,
+                data: agora.toLocaleDateString('pt-BR'),
+                hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                vendedor: document.getElementById('vendedor-nome').value || 'Atendente',
+                cliente: document.getElementById('cliente-nome').value || 'Cliente Geral',
+                itens: [...carrinho],
+                total,
+                metodo: metodoSelecionado,
+                status: 'Pago'
+            };
+
+            vendas.push(venda);
+            localStorage.setItem('vendas_pdv_db', JSON.stringify(vendas));
+
+            proximoNumeroPedido++;
+            localStorage.setItem('num_pedido_db', proximoNumeroPedido);
+            document.getElementById('num-pedido-atual').innerText = `#${proximoNumeroPedido}`;
+
+            fecharModal();
+            carrinho = [];
+            document.getElementById('cliente-nome').value = '';
+            document.getElementById('valor-recebido').value = '';
+            renderizarCarrinho();
+            carregarRelatorio();
+            alert(`Pedido #${venda.numeroPedido} concluído com sucesso!`);
+        }
+
+        /* --- FILA DE PEDIDOS DAS MESAS POR ORDEM DE CHEGADA --- */
+        function carregarPedidosMesas() {
+            let pedidos = JSON.parse(localStorage.getItem('pedidos_pendentes_db')) || [];
+            const container = document.getElementById('container-pedidos-mesas');
+            document.getElementById('count-mesas').innerText = pedidos.length;
+
+            if (pedidos.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Nenhum pedido pendente nas mesas no momento.</p>`;
+                return;
+            }
+
+            // Garante ordenação sequencial por ordem de envio (o mais antigo primeiro)
+            pedidos.sort((a, b) => a.id - b.id);
+
+            container.innerHTML = '';
+            pedidos.forEach((ped, index) => {
+                let listaItens = ped.itens.map(i => `<li><span>${i.nome}</span> <strong>R$ ${i.preco.toFixed(2)}</strong></li>`).join('');
+
+                container.innerHTML += `
+                    <div class="card-mesa ${index === 0 ? 'destaque' : ''}">
+                        <div class="card-mesa-header">
+                            <h4>${ped.mesa} - ${ped.cliente}</h4>
+                            <span><i class="far fa-clock"></i> ${ped.hora}</span>
+                        </div>
+                        <ul class="card-mesa-itens">${listaItens}</ul>
+                        <div style="display:flex; justify-size:space-between; align-items:center; border-top:1px solid var(--border); padding-top:0.6rem; margin-top:0.5rem;">
+                            <strong>Total: R$ ${ped.total.toFixed(2)}</strong>
+                            <div>
+                                <button onclick="puxarParaCaixa(${ped.id})" style="background:var(--success); color:white; border:none; padding:0.5rem 0.8rem; border-radius:8px; font-weight:700; cursor:pointer;"><i class="fas fa-check"></i> Aceitar & Cobrar</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function puxarParaCaixa(pedidoId) {
+            let pedidos = JSON.parse(localStorage.getItem('pedidos_pendentes_db')) || [];
+            const ped = pedidos.find(p => p.id === pedidoId);
+
+            if (ped) {
+                // Move os dados para a tela de PDV
+                carrinho = ped.itens;
+                document.getElementById('cliente-nome').value = `${ped.cliente} (${ped.mesa})`;
+                renderizarCarrinho();
+
+                // Remove do LocalStorage
+                pedidos = pedidos.filter(p => p.id !== pedidoId);
+                localStorage.setItem('pedidos_pendentes_db', JSON.stringify(pedidos));
+
+                trocarAba('pdv');
+                carregarPedidosMesas();
+            }
+        }
+
+        // Listener para escutar novos pedidos enviados pela outra aba
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.tipo === 'NOVO_PEDIDO_MESA') {
+                carregarPedidosMesas();
+            }
+        });
+
+        function carregarRelatorio() {
+            let faturamento = 0;
+            let totalItensContagem = 0;
+            let metodos = { PIX: 0, Dinheiro: 0, Cartão: 0 };
+            let mapaProdutos = {};
+            let mapaInsumosPorCategoria = {};
+
+            const containerHist = document.getElementById('rel-historico');
+            containerHist.innerHTML = '';
+
+            vendas.forEach((v) => {
+                faturamento += v.total;
+                metodos[v.metodo] = (metodos[v.metodo] || 0) + v.total;
+
+                v.itens.forEach(i => {
+                    totalItensContagem++;
+                    if (!mapaProdutos[i.nome]) {
+                        mapaProdutos[i.nome] = { qtd: 0, valor: 0 };
+                    }
+                    mapaProdutos[i.nome].qtd += 1;
+                    mapaProdutos[i.nome].valor += i.preco;
+
+                    const catNome = i.categoriaNome || "Outros";
+                    if (!mapaInsumosPorCategoria[catNome]) {
+                        mapaInsumosPorCategoria[catNome] = {};
+                    }
+
+                    if(i.insumos) {
+                        i.insumos.forEach(ins => {
+                            if(!mapaInsumosPorCategoria[catNome][ins.nome]) {
+                                mapaInsumosPorCategoria[catNome][ins.nome] = { qtd: 0, un: ins.un };
+                            }
+                            mapaInsumosPorCategoria[catNome][ins.nome].qtd += ins.qtd;
+                        });
+                    }
+                });
+
+                containerHist.innerHTML += `
+                    <div class="notinha-card">
+                        ================================<br>
+                        <strong>SORVETERIA DELÍCIA EXPRESS</strong><br>
+                        <strong>PEDIDO #${v.numeroPedido}</strong> <span class="badge-status status-pago">PAGO</span><br>
+                        Data/Hora: ${v.data} ${v.hora}<br>
+                        Atendente: ${v.vendedor}<br>
+                        Cliente: ${v.cliente}<br>
+                        --------------------------------<br>
+                        <strong>ITENS VENDIDOS:</strong><br>
+                        ${v.itens.map(i => `• ${i.nome} (R$ ${i.preco.toFixed(2)})`).join('<br>')}<br>
+                        --------------------------------<br>
+                        PAGAMENTO: ${v.metodo}<br>
+                        <strong>TOTAL: R$ ${v.total.toFixed(2)}</strong><br>
+                        ================================
+                    </div>
+                `;
+            });
+
+            document.getElementById('rel-faturamento').innerText = `R$ ${faturamento.toFixed(2)}`;
+            document.getElementById('rel-pedidos').innerText = vendas.length;
+            document.getElementById('rel-itens-total').innerText = totalItensContagem;
+
+            const tabelaCorpo = document.getElementById('rel-produtos-corpo');
+            tabelaCorpo.innerHTML = '';
+            for (let prod in mapaProdutos) {
+                tabelaCorpo.innerHTML += `
+                    <tr>
+                        <td><strong>${prod}</strong></td>
+                        <td>${mapaProdutos[prod].qtd}x</td>
+                        <td>R$ ${mapaProdutos[prod].valor.toFixed(2)}</td>
+                    </tr>
+                `;
+            }
+
+            const insumosContainer = document.getElementById('insumos-categorias-container');
+            insumosContainer.innerHTML = '';
+
+            if (Object.keys(mapaInsumosPorCategoria).length === 0) {
+                insumosContainer.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Nenhum insumo registrado hoje ainda.</p>`;
+            } else {
+                for (let cat in mapaInsumosPorCategoria) {
+                    let linhasTabela = '';
+                    for (let ins in mapaInsumosPorCategoria[cat]) {
+                        linhasTabela += `
+                            <tr>
+                                <td><strong>${ins}</strong></td>
+                                <td style="color:var(--primary); font-weight:800; text-align:right;">${mapaInsumosPorCategoria[cat][ins].qtd} ${mapaInsumosPorCategoria[cat][ins].un}</td>
+                            </tr>
+                        `;
+                    }
+
+                    insumosContainer.innerHTML += `
+                        <div class="card-box">
+                            <h4 style="font-size: 1.05rem; font-weight:800; color:var(--accent); margin-bottom: 0.8rem; border-bottom: 2px solid var(--border); padding-bottom: 0.4rem;">
+                                Insumos de ${cat}
+                            </h4>
+                            <table class="tabela-resumo">
+                                <thead>
+                                    <tr>
+                                        <th>INGREDIENTE / ITEM</th>
+                                        <th style="text-align:right;">TOTAL GASTO</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${linhasTabela}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+            }
+
+            const divMet = document.getElementById('rel-metodos');
+            divMet.innerHTML = '';
+            for (let m in metodos) {
+                divMet.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.8rem; border-bottom:1px dashed var(--border); padding-bottom:0.4rem;">
+                        <span style="font-weight:700; color:var(--text-muted);">${m}:</span>
+                        <span style="font-weight:800; color:var(--text-main);">R$ ${metodos[m].toFixed(2)}</span>
+                    </div>
+                `;
+            }
+        }
+
+        function zerarDia() {
+            if (confirm("Tem certeza que deseja zerar os dados de hoje? Isso limpa as notas e o consumo de insumos do dia.")) {
+                vendas = [];
+                proximoNumeroPedido = 1;
+                localStorage.setItem('vendas_pdv_db', JSON.stringify([]));
+                localStorage.setItem('num_pedido_db', 1);
+                document.getElementById('num-pedido-atual').innerText = `#1`;
+                carregarRelatorio();
+            }
+        }
+
+        function trocarAba(aba) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (aba === 'pdv') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('tab-pdv').classList.add('active');
+            } else if (aba === 'mesas') {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('tab-mesas').classList.add('active');
+                carregarPedidosMesas();
+            } else if (aba === 'relatorio') {
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+                document.getElementById('tab-relatorio').classList.add('active');
+                carregarRelatorio();
+            } else if (aba === 'insumos') {
+                document.querySelectorAll('.tab-btn')[3].classList.add('active');
+                document.getElementById('tab-insumos').classList.add('active');
+                carregarRelatorio();
+            }
+        }
+
+        carregarCatalogo();
+        carregarRelatorio();
+        carregarPedidosMesas();
+        setInterval(carregarPedidosMesas, 4000); // Checa novos pedidos a cada 4 segundos
+    </script>
+</body>
+</html>

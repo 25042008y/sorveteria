@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cardápio Digital - Delícia Express</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #ff477e; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --border: #e2e8f0; }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 1rem; max-width: 500px; margin: 0 auto; padding-bottom: 90px; }
+        header { text-align: center; margin-bottom: 1.2rem; }
+        header h1 { color: var(--primary); font-size: 1.5rem; font-weight: 800; }
+        .mesa-box { background: var(--card); padding: 1rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+        .mesa-box label { font-size: 0.8rem; font-weight: 700; color: #64748b; }
+        .mesa-box input { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; margin-top: 0.2rem; margin-bottom: 0.6rem; outline: none; font-weight: 600; }
+        .cat-titulo { font-size: 1rem; font-weight: 800; color: var(--primary); margin: 1.2rem 0 0.6rem 0; border-bottom: 2px solid var(--border); padding-bottom: 0.3rem; }
+        .item { background: var(--card); padding: 0.9rem; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); margin-bottom: 0.6rem; }
+        .item-info h4 { font-size: 0.9rem; font-weight: 700; }
+        .item-info p { color: var(--primary); font-weight: 800; font-size: 0.95rem; }
+        .btn-add { background: var(--primary); color: white; border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+        .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 500px; margin: 0 auto; background: var(--card); padding: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -4px 15px rgba(0,0,0,0.05); }
+        .btn-enviar { background: #10b981; color: white; border: none; padding: 0.8rem 1.2rem; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><i class="fas fa-ice-cream"></i> Delícia Express</h1>
+        <p style="font-size: 0.85rem; color: #64748b;">Faça seu pedido direto da mesa</p>
+    </header>
+
+    <div class="mesa-box">
+        <label>SEU NOME:</label>
+        <input type="text" id="cli-nome" placeholder="Ex: Maria">
+        <label>NÚMERO DA MESA:</label>
+        <input type="text" id="cli-mesa" placeholder="Ex: Mesa 04">
+    </div>
+
+    <div id="catalogo-cliente"></div>
+
+    <div class="cart-bar">
+        <div>
+            <span style="font-size:0.8rem; color:#64748b; font-weight:700;">TOTAL:</span><br>
+            <span id="cart-total" style="color:var(--primary); font-size:1.3rem; font-weight:800;">R$ 0,00</span>
+        </div>
+        <button class="btn-enviar" onclick="enviarPedido()"><i class="fas fa-paper-plane"></i> Enviar Pedido</button>
+    </div>
+
+    <script>
+        // TODOS OS PRODUTOS DO SISTEMA
+        const produtosDB = [
+            // CASQUINHAS E CASCÕES
+            { id: 1, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Casquinha Tradicional Baunilha", preco: 5.00, insumos: [ { nome: "Casquinha Tradicional", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 100, un: "g" } ] },
+            { id: 2, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Casquinha Tradicional Chocolate", preco: 5.00, insumos: [ { nome: "Casquinha Tradicional", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 100, un: "g" } ] },
+            { id: 3, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Casquinha Tradicional Mista", preco: 5.00, insumos: [ { nome: "Casquinha Tradicional", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 100, un: "g" } ] },
+            { id: 5, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão de chocolate", preco: 7.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 150, un: "g" } ] },
+            { id: 6, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão de baunilha", preco: 7.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 150, un: "g" } ] },
+            { id: 7, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão misto", preco: 7.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 150, un: "g" } ] },
+            { id: 8, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão Premium chocolate", preco: 10.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 170, un: "g" }, { nome: "Cobertura de Chocolate", qtd: 30, un: "g" }, { nome: "Biscoito Wafer Roll", qtd: 1, un: "un" } ] },
+            { id: 9, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão Premium baunilha", preco: 10.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 170, un: "g" }, { nome: "Cobertura de Chocolate", qtd: 30, un: "g" }, { nome: "Biscoito Wafer Roll", qtd: 1, un: "un" } ] },
+            { id: 10, categoria: 'casquinhas', categoriaNome: "Casquinhas & Cascões", nome: "Cascão Premium misto", preco: 10.00, insumos: [ { nome: "Cascão Especial", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 170, un: "g" }, { nome: "Cobertura de Chocolate", qtd: 30, un: "g" }, { nome: "Biscoito Wafer Roll", qtd: 1, un: "un" } ] },
+
+            // SUNDAES E CESTINHAS
+            { id: 11, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 180ml Baunilha", preco: 10.00, insumos: [ { nome: "Copo Sundae 180ml", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 130, un: "g" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" }, { nome: "Granulado", qtd: 10, un: "g" } ] },
+            { id: 12, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 180ml Chocolate", preco: 10.00, insumos: [ { nome: "Copo Sundae 180ml", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 130, un: "g" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" }, { nome: "Granulado", qtd: 10, un: "g" } ] },
+            { id: 13, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 180ml Misto", preco: 10.00, insumos: [ { nome: "Copo Sundae 180ml", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 130, un: "g" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" }, { nome: "Granulado", qtd: 10, un: "g" } ] },
+            { id: 14, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 300ml Baunilha", preco: 15.00, insumos: [ { nome: "Copo Sundae 300ml", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 220, un: "g" }, { nome: "Cobertura Tradicional", qtd: 40, un: "g" }, { nome: "Granulado", qtd: 15, un: "g" } ] },
+            { id: 15, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 300ml Chocolate", preco: 15.00, insumos: [ { nome: "Copo Sundae 300ml", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 220, un: "g" }, { nome: "Cobertura Tradicional", qtd: 40, un: "g" }, { nome: "Granulado", qtd: 15, un: "g" } ] },
+            { id: 16, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Sundae 300ml Misto", preco: 15.00, insumos: [ { nome: "Copo Sundae 300ml", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 220, un: "g" }, { nome: "Cobertura Tradicional", qtd: 40, un: "g" }, { nome: "Granulado", qtd: 15, un: "g" } ] },
+            { id: 17, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Cestinha Gourmet Baunilha", preco: 12.00, insumos: [ { nome: "Cestinha Comestível", qtd: 1, un: "un" }, { nome: "Massa de Baunilha", qtd: 160, un: "g" }, { nome: "Cobertura Gourmet", qtd: 30, un: "g" }, { nome: "Castanha/Granulado", qtd: 15, un: "g" } ] },
+            { id: 18, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Cestinha Gourmet Chocolate", preco: 12.00, insumos: [ { nome: "Cestinha Comestível", qtd: 1, un: "un" }, { nome: "Massa de Chocolate", qtd: 160, un: "g" }, { nome: "Cobertura Gourmet", qtd: 30, un: "g" }, { nome: "Castanha/Granulado", qtd: 15, un: "g" } ] },
+            { id: 19, categoria: 'sundaes', categoriaNome: "Sundaes & Cestinhas", nome: "Cestinha Gourmet Mista", preco: 12.00, insumos: [ { nome: "Cestinha Comestível", qtd: 1, un: "un" }, { nome: "Massa Mista (Baunilha/Choc)", qtd: 160, un: "g" }, { nome: "Cobertura Gourmet", qtd: 30, un: "g" }, { nome: "Castanha/Granulado", qtd: 15, un: "g" } ] },
+
+            // MILK-SHAKES
+            { id: 20, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake chocolate 300ml", preco: 15.00, insumos: [ { nome: "Copo Plástico 300ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 180, un: "g" }, { nome: "Leite Integral", qtd: 80, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" } ] },
+            { id: 21, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake ovo-maltine 300ml", preco: 15.00, insumos: [ { nome: "Copo Plástico 300ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 180, un: "g" }, { nome: "Leite Integral", qtd: 80, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 25, un: "g" } ] },
+            { id: 22, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake ovo-maltine 500ml", preco: 20.00, insumos: [ { nome: "Copo Plástico 500ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 280, un: "g" }, { nome: "Leite Integral", qtd: 120, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 35, un: "g" } ] },
+            { id: 23, categoria: 'milkshakes', categoriaNome: "Milk-shakes", nome: "Milk-shake chocolate 500ml", preco: 20.00, insumos: [ { nome: "Copo Plástico 500ml + Canudo", qtd: 1, un: "un" }, { nome: "Massa de Sorvete", qtd: 280, un: "g" }, { nome: "Leite Integral", qtd: 120, un: "ml" }, { nome: "Cobertura Tradicional", qtd: 35, un: "g" } ] },
+
+            // CHURROS
+            { id: 24, categoria: 'churros', categoriaNome: "Churros", nome: "Churros Tradicional", preco: 8.00, insumos: [ { nome: "Massa de Churros", qtd: 1, un: "un" }, { nome: "Recheio Doce de Leite", qtd: 40, un: "g" }, { nome: "Açúcar e Canela", qtd: 10, un: "g" } ] },
+            { id: 25, categoria: 'churros', categoriaNome: "Churros", nome: "Churros com Cobertura", preco: 12.00, insumos: [ { nome: "Massa de Churros", qtd: 1, un: "un" }, { nome: "Recheio Doce de Leite", qtd: 40, un: "g" }, { nome: "Cobertura Extra", qtd: 25, un: "g" }, { nome: "Açúcar e Canela", qtd: 10, un: "g" } ] },
+            { id: 26, categoria: 'churros', categoriaNome: "Churros", nome: "Churros Gourmet", preco: 15.00, insumos: [ { nome: "Massa de Churros", qtd: 1, un: "un" }, { nome: "Recheio Doce de Leite", qtd: 50, un: "g" }, { nome: "Cobertura Extra", qtd: 30, un: "g" }, { nome: "Toppings / Granulados Especial", qtd: 20, un: "g" } ] }
+        ];
+
+        let carrinho = [];
+
+        function render() {
+            const container = document.getElementById('catalogo-cliente');
+            const categorias = [...new Set(produtosDB.map(p => p.categoriaNome))];
+            let html = '';
+
+            categorias.forEach(cat => {
+                html += `<div class="cat-titulo">${cat}</div>`;
+                const prods = produtosDB.filter(p => p.categoriaNome === cat);
+                prods.forEach(p => {
+                    html += `
+                        <div class="item">
+                            <div class="item-info">
+                                <h4>${p.nome}</h4>
+                                <p>R$ ${p.preco.toFixed(2)}</p>
+                            </div>
+                            <button class="btn-add" onclick="adicionar(${p.id})">+ Adicionar</button>
+                        </div>
+                    `;
+                });
+            });
+            container.innerHTML = html;
+        }
+
+        function adicionar(id) {
+            const item = produtosDB.find(p => p.id === id);
+            carrinho.push(item);
+            const total = carrinho.reduce((a, b) => a + b.preco, 0);
+            document.getElementById('cart-total').innerText = `R$ ${total.toFixed(2)}`;
+        }
+
+        function enviarPedido() {
+            const nome = document.getElementById('cli-nome').value.trim();
+            const mesa = document.getElementById('cli-mesa').value.trim();
+
+            if (!nome || !mesa) return alert("Por favor, preencha seu nome e a mesa!");
+            if (carrinho.length === 0) return alert("Selecione ao menos um produto!");
+
+            const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            
+            const novoPedido = {
+                id: Date.now(),
+                cliente: nome,
+                mesa: mesa,
+                hora: hora,
+                itens: carrinho,
+                total: carrinho.reduce((a, b) => a + b.preco, 0)
+            };
+
+            // Salva na fila global mantida no navegador
+            let pedidos = JSON.parse(localStorage.getItem('pedidos_pendentes_db')) || [];
+            pedidos.push(novoPedido);
+            localStorage.setItem('pedidos_pendentes_db', JSON.stringify(pedidos));
+
+            // Transmite sinal para atualizar em tempo real caso a aba do PDV esteja aberta
+            window.postMessage({ tipo: 'NOVO_PEDIDO_MESA' }, '*');
+
+            alert("Pedido enviado para a cozinha! Acompanhe em sua mesa.");
+            carrinho = [];
+            document.getElementById('cart-total').innerText = 'R$ 0,00';
+        }
+
+        // Pega automaticamente a mesa do QR Code se tiver na URL (?mesa=02)
+        const urlParams = new URLSearchParams(window.location.search);
+        if(urlParams.get('mesa')) {
+            document.getElementById('cli-mesa').value = "Mesa " + urlParams.get('mesa');
+        }
+
+        render();
+    </script>
+</body>
+</html>
